@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= title %></title>
+    <style>
+        body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial; margin: 0; background:#0f172a; color:#e5e7eb; }
+        header { display:flex; justify-content:space-between; align-items:center; padding:16px 24px; background:#111; color:#fff; }
+        header a { color:#fff; text-decoration:none; margin-left:12px; }
+        .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap:20px; padding:24px; max-width:1100px; margin:0 auto; }
+        .card { background:#111827; border:1px solid #1f2937; border-radius:14px; box-shadow:0 10px 30px rgba(0,0,0,.35); overflow:hidden; display:flex; flex-direction:column; }
+        .img { width:100%; height:180px; background:#0b1220; display:flex; align-items:center; justify-content:center; color:#94a3b8; font-weight:600; overflow:hidden; }
+        .img img { width:100%; height:100%; object-fit:cover; display:block; }
+        .body { padding:16px; display:flex; flex-direction:column; gap:8px; }
+        .name { font-weight:700; font-size:18px; color:#fff; }
+        .price { font-size:16px; color:#93c5fd; }
+        .reviews { font-size:13px; color:#94a3b8; }
+        form { display:flex; flex-direction:column; gap:10px; align-items:stretch; margin-top:8px; }
+        input, select, textarea, button { font: inherit; }
+        select, textarea { width: 100%; }
+        textarea { resize: vertical; min-height:60px; }
+        .rate { display:flex; gap:8px; align-items:center; flex-wrap: wrap; }
+        .empty { text-align:center; color:#94a3b8; padding:48px; }
+        .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:10px 14px; border-radius:10px; border:0; background:#1f2937; color:#fff; cursor:pointer; box-shadow:0 8px 22px rgba(0,0,0,.35); transition: transform .15s ease, box-shadow .15s ease, background .2s ease; }
+        .btn:hover { transform: translateY(-1px); box-shadow:0 10px 24px rgba(0,0,0,.18); }
+        .btn:active { transform: translateY(0); box-shadow:0 6px 16px rgba(0,0,0,.14); }
+        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        /* Star rating */
+        .rating { display:inline-flex; flex-direction: row-reverse; gap:4px; }
+        .rating input { position:absolute; opacity:0; width:1px; height:1px; overflow:hidden; }
+        .rating label { font-size:20px; color:#64748b; cursor:pointer; line-height:1; }
+        .rating label:hover,
+        .rating label:hover ~ label { color:#fbbf24; }
+        .rating input:checked ~ label { color:#f59e0b; }
+        /* Reviews list */
+        .review-list { display:flex; flex-direction:column; gap:6px; margin-top:6px; }
+        .review-item { background:#0b1220; border:1px solid #1f2937; border-radius:8px; padding:8px; }
+        .review-item .meta { font-size:12px; color:#94a3b8; margin-bottom:4px; }
+        .review-item .text { font-size:13px; color:#e5e7eb; }
+    </style>
+</head>
+<body>
+    <header>
+        <div><strong>Sneakers</strong> Shop</div>
+        <nav>
+            <% if (user && user.name) { %>
+                <span>Hi, <%= user.name %></span>
+                <a href="/logout">Logout</a>
+            <% } else { %>
+                <a href="/login">Login</a>
+                <a href="/register">Register</a>
+            <% } %>
+        </nav>
+    </header>
+
+    <% if (!products || products.length === 0) { %>
+        <div class="empty">No sneakers yet. Ask an admin to add some.</div>
+    <% } %>
+
+    <div class="grid">
+        <% (products || []).forEach(function(p){ %>
+        <div class="card">
+            <div class="img">
+                <% if (p.picture) { %>
+                    <img src="<%= p.picture %>" alt="<%= p.name %>">
+                <% } else { %>
+                    No Image
+                <% } %>
+            </div>
+            <div class="body">
+                <div class="name"><%= p.name %></div>
+                <div class="price">$<%= (p.price || 0).toFixed(2) %></div>
+                <div class="reviews">
+                    <% const r = p.reviews || []; const avg = r.length ? (r.reduce((a,b)=>a + (b.rating||0),0)/r.length).toFixed(1) : null; %>
+                    <%= r.length ? (avg + ' ★ (' + r.length + ' reviews)') : 'No reviews yet' %>
+                </div>
+                <% if ((p.reviews || []).length) { const latest = p.reviews.slice(-3).reverse(); %>
+                    <div class="review-list">
+                        <% latest.forEach(function(rv){ %>
+                            <div class="review-item">
+                                <div class="meta"><%= rv.username || 'Anonymous' %> · <%= rv.rating %> ★</div>
+                                <% if (rv.comment) { %>
+                                    <div class="text"><%= rv.comment %></div>
+                                <% } %>
+                            </div>
+                        <% }) %>
+                    </div>
+                <% } %>
+                <% if (user && user.id) { %>
+                    <form method="POST" action="/products/<%= p._id %>/reviews">
+                        <div class="rate">
+                            <span>Rate</span>
+                            <div class="rating">
+                                <input type="radio" id="star5-<%= p._id %>" name="rating" value="5" checked>
+                                <label for="star5-<%= p._id %>" title="5 stars">★</label>
+                                <input type="radio" id="star4-<%= p._id %>" name="rating" value="4">
+                                <label for="star4-<%= p._id %>" title="4 stars">★</label>
+                                <input type="radio" id="star3-<%= p._id %>" name="rating" value="3">
+                                <label for="star3-<%= p._id %>" title="3 stars">★</label>
+                                <input type="radio" id="star2-<%= p._id %>" name="rating" value="2">
+                                <label for="star2-<%= p._id %>" title="2 stars">★</label>
+                                <input type="radio" id="star1-<%= p._id %>" name="rating" value="1">
+                                <label for="star1-<%= p._id %>" title="1 star">★</label>
+                            </div>
+                        </div>
+                        <textarea name="comment" placeholder="Write a review (optional)"></textarea>
+                        <button class="btn btn-primary" type="submit">Submit review</button>
+                    </form>
+                <% } %>
+            </div>
+        </div>
+        <% }) %>
+    </div>
+</body>
+</html>
+
+
